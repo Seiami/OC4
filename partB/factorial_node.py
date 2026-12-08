@@ -30,12 +30,6 @@ def publish_output(msg):
     print("Published to output!")
     
 # Funciton to format outgoing message
-# <Output>
-    # <RequestID>172b5094-a2b5-47e4-a88e-5ddedd8ef7f7</RequestID>
-    # <Result>1307674368000</Result>
-    # <StudentA>pawprint_for_student_A</StudentA>
-    # <StudentB>pawprint_for_student_B</StudentB>
-# </Output>
 def format_msg(result, request_id):
     msg = (
             f"<Output>"
@@ -47,10 +41,7 @@ def format_msg(result, request_id):
         )
     return msg
 
-# <Factorial>
-    # <RequestID>172b5094-a2b5-47e4-a88e-5ddedd8ef7f7</RequestID>
-    # <Operand>15</Operand>
-# </Factorial>
+# Function that runs to consume queue and 
 def factorial_callback(ch, method, properties, body):
     root = ET.fromstring(body.decode())
     print(f"received {body.decode()}")
@@ -82,7 +73,7 @@ def factorial_callback(ch, method, properties, body):
     
     publish_output(output)
     
-    ch.basic_nack(delivery_tag = method.delivery_tag) # TODO: regular ACK w/o requeue
+    ch.basic_nack(delivery_tag = method.delivery_tag, requeue = True) # TODO: regular ACK w/o requeue
     
     return
 
@@ -95,7 +86,6 @@ print("Waiting for messages....")
 # Only runs when B node is spun up directly
 if __name__ == "__main__":
     event = threading.Event()
-    
     try:
        while not event.wait(timeout=0.5):
             pass

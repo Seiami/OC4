@@ -1,7 +1,9 @@
 # OC4
 Software Engineering OC Assignment 4
 
-# Student B -- Raquel
+# Student A -- Max Welge
+
+# Student B -- Raquel Fellman
 
 Student B will write a component that will listen on their Step 1 Queue. As messages come in, that look like the above “Factorial” message, the component will compute the factorial of the number (which may be a pretty large number) and output the result to the STEP2_WORK_EXCHANGE exchange. No routing key will be necessary, as all messages from this exchange will go to my result queue. The final result message should look like this (assuming 15 factorial was the request – you can use Scientific Notation if you prefer):
 

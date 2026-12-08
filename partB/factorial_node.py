@@ -74,8 +74,8 @@ def factorial_callback(ch, method, properties, body):
         ch.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
         return
     operand = int(operand_text)
-    if (operand > max_int or operand < 0):
-        print("Input is too computationally complex to calculate or is invalid.")
+    if (operand < 0):
+        print("Input is invalid.")
         publish_error(request_id)
         ch.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
         return

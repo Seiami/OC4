@@ -30,12 +30,12 @@ def publish_error(request_id):
 # Function to publish output to JimR's grading queue
 def publish_output(msg):
     channel.basic_publish(exchange=step2_exchange,
-                    routing_key=pawprint,
+                    routing_key="",
                     body=msg,
                     )
     print("Published to output!")
     
-# Funciton to format outgoing message
+# Function to format outgoing message
 def format_msg(result, request_id):
     output = ET.Element("Output")
         
@@ -74,8 +74,8 @@ def factorial_callback(ch, method, properties, body):
         ch.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
         return
     operand = int(operand_text)
-    if (operand > max_int or operand < 0):
-        print("Input is too computationally complex to calculate or is invalid.")
+    if (operand < 0):
+        print("Input is invalid.")
         publish_error(request_id)
         ch.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
         return

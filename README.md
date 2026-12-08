@@ -1,6 +1,14 @@
 # OC4
 Software Engineering OC Assignment 4
 
+# Instructions to Run
+Our nodes' dependencies are located in the requirements.txt file for each part. To install these, first create and run a python venv, then run:
+    python -m pip install -r requirements.txt
+Spin up node A using the following in the partA directory:
+    python main.py
+Spin up node B using the following in the partB directory:
+    python factorial_node.py
+
 # Student A -- Max Welge
 
 Students in the “Student A” role will read these messages using their component fromt their Step0_queue. The Student A components will be processing messages that look similar to one of the following two messages:

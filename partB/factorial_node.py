@@ -21,14 +21,6 @@ connection = pika.Connection(pika.ConnectionParameters(host=server,
                                                        credentials=credentials))
 channel = connection.channel()
 channel.basic_qos(prefetch_count=1)
-
-# Test function to public to input queue
-def publish_input(msg):
-    channel.basic_publish(exchange=step1_exchange,
-                    routing_key=pawprint,
-                    body=msg
-                    )
-    print("Published input!")
     
 # Function to publish output to JimR's grading queue
 def publish_output(msg):
@@ -96,16 +88,11 @@ def factorial_callback(ch, method, properties, body):
     
     return
 
-
-publish_input("<Factorial><RequestID>172b5094-a2b5-47e4-a88e-5ddedd8ef7f7</RequestID><Operand>15</Operand></Factorial>")
-
-print("Waiting for messages....")
-
+# Spin up consumer
 channel.basic_consume(queue=step1_queue,
                 auto_ack=False,
                 on_message_callback=factorial_callback)
-
-    
+print("Waiting for messages....")
 
 # Only runs when B node is spun up directly
 if __name__ == "__main__":

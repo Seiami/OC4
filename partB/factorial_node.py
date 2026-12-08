@@ -35,7 +35,7 @@ def publish_output(msg):
                     )
     print("Published to output!")
     
-# Funciton to format outgoing message
+# Function to format outgoing message
 def format_msg(result, request_id):
     output = ET.Element("Output")
         

@@ -16,8 +16,9 @@ if __name__ == "__main__":
     event = threading.Event()
     connection, channel = add_mult_node.start_connection(server, port, credentials)
     # add_mult_node.publish("Test message", channel, step1_exchange, pawprint)
+
     try:
-        while not event.wait(timeout=0.5):
+        while not event.wait(timeout=0.1):
             add_mult_node.consume(step0_queue, channel)
             
             pass

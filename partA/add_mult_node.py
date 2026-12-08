@@ -1,5 +1,4 @@
 import pika
-import threading
 
 import xml.etree.ElementTree as ET
 
@@ -14,36 +13,43 @@ def add_or_mult(ch, method, properties, body):
     request_id = root.find("RequestID").text
     operands = root.findall("Operand")
 
+# grab the operands
     a = int(operands[0].text)
     b = int(operands[1].text)
 
-    if root.tag == "Multiply":
+    if root.tag == "Mult":
         result = multiply(a, b)
     elif root.tag == "Add":
         result = add(a, b)
+    else:
+        result = multiply(a, b)
 
-    output = ET.Element("Factorial")
 
-    ET.SubElement(output, "RequestID").text = request_id
-    ET.SubElement(output, "Operand").text = str(result)
+# Construct new xml tag.
+    byte_output = ET.Element("Factorial")
 
-    output_message = ET.tostring(
-        output,
+    ET.SubElement(byte_output, "RequestID").text = request_id
+    ET.SubElement(byte_output, "Operand").text = str(result)
+
+    string_output = ET.tostring(
+        byte_output,
         encoding="utf-8"
     )
 
+# publish factorial message to Raquel's queue
     ch.basic_publish(
         exchange="STEP1_WORK_EXCHANGE",
         routing_key= "rrfgvd",
-        body=output_message,
+        body=string_output,
         # properties=pika.BasicProperties(
         #     content_type="application/xml",
         #     delivery_mode=2
         # )
     )
-    print(f"Sent with operands {a} and {b}")
 
-    # ch.basic_ack(delivery_tag=method.delivery_tag)
+    print(f"recieved a {root.tag} message for {a} and {b}")
+    ch.basic_ack(delivery_tag=method.delivery_tag)
+
 def start_connection(server, port, credentials):
 
     connection = pika.Connection(pika.ConnectionParameters(host=server,
@@ -53,6 +59,7 @@ def start_connection(server, port, credentials):
     channel.basic_qos(prefetch_count=1)
 
     return connection, channel
+
 
 
 # unused
@@ -72,4 +79,6 @@ def consume(step1_queue, channel):
     channel.basic_consume(queue=step1_queue,
                     auto_ack=False,
                     on_message_callback=add_or_mult)
+    
     print("Waiting for messages....")
+    

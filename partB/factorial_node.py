@@ -12,7 +12,8 @@ step1_queue = pawprint + "_STEP1"
 step1_exchange = "STEP1_WORK_EXCHANGE"
 step2_exchange = "STEP2_WORK_EXCHANGE"
 credentials = pika.PlainCredentials(pawprint, pawprint)
-max_int = 20 # sys.sizemax > 20!
+# Python can dynamically handle any int size
+max_int = 1000 # sys.sizemax > 20!, using 1000 for now to cut off if computation is too massive
 
 # Start up connection
 connection = pika.Connection(pika.ConnectionParameters(host=server,
@@ -20,6 +21,11 @@ connection = pika.Connection(pika.ConnectionParameters(host=server,
                                                        credentials=credentials))
 channel = connection.channel()
 channel.basic_qos(prefetch_count=1)
+
+# Function to publish error message in the event of validation failure
+def publish_error(request_id):
+    output = format_msg(-1, request_id)
+    publish_output(output)
     
 # Function to publish output to JimR's grading queue
 def publish_output(msg):
@@ -31,15 +37,19 @@ def publish_output(msg):
     
 # Funciton to format outgoing message
 def format_msg(result, request_id):
-    msg = (
-            f"<Output>"
-            f"<RequestID>{request_id}</RequestID>"
-            f"<Result>{result}</Result>"
-            f"<StudentA>{partner_pawprint}</StudentA>"
-            f"<StudentB>{pawprint}</StudentB>"
-            f"</Output>"
-        )
-    return msg
+    output = ET.Element("Output")
+        
+    ET.SubElement(output, "RequestID").text = str(request_id)
+    ET.SubElement(output, "Result").text = str(result)
+    ET.SubElement(output, "StudentA").text = partner_pawprint
+    ET.SubElement(output, "StudentB").text = pawprint
+
+    output_message = ET.tostring(
+        output,
+        encoding="utf-8"
+    )
+    
+    return output_message
 
 # Function that runs to consume queue and 
 def factorial_callback(ch, method, properties, body):
@@ -48,22 +58,26 @@ def factorial_callback(ch, method, properties, body):
     # Validate input message
     if (root.tag != "Factorial"):
         print("Bad input!")
-        format_msg(-1, -1)
+        publish_error(-1)
+        ch.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
         return
     request_id = root.findtext("RequestID")
     if (request_id is None):
         print("Bad input!")
-        format_msg(-1, -1)
+        publish_error(-1)
+        ch.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
         return
     operand_text = root.findtext("Operand")
     if (operand_text is None):
         print("Bad input!")
-        format_msg(-1, request_id)
+        publish_error(request_id)
+        ch.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
         return
     operand = int(operand_text)
     if (operand > max_int or operand < 0):
-        print("Input would cause overflow or is invalid.")
-        format_msg(-1, request_id)
+        print("Input is too computationally complex to calculate or is invalid.")
+        publish_error(request_id)
+        ch.basic_reject(delivery_tag=method.delivery_tag, requeue=False)
         return
     
     # Calculate factorial and publish output
@@ -73,21 +87,21 @@ def factorial_callback(ch, method, properties, body):
     
     publish_output(output)
     
-    ch.basic_nack(delivery_tag = method.delivery_tag, requeue = True) # TODO: regular ACK w/o requeue
+    ch.basic_ack(delivery_tag = method.delivery_tag)
     
     return
 
 # Spin up consumer
 channel.basic_consume(queue=step1_queue,
-                auto_ack=False, # TODO: Turn on ACK!!!!
+                auto_ack=False,
                 on_message_callback=factorial_callback)
-print("Waiting for messages....")
 
 # Only runs when B node is spun up directly
 if __name__ == "__main__":
     event = threading.Event()
     try:
        while not event.wait(timeout=0.5):
+            print("Waiting for messages....")
             pass
     except KeyboardInterrupt:
         print('Stopping...')

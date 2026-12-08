@@ -30,7 +30,7 @@ def publish_error(request_id):
 # Function to publish output to JimR's grading queue
 def publish_output(msg):
     channel.basic_publish(exchange=step2_exchange,
-                    routing_key=pawprint,
+                    routing_key="",
                     body=msg,
                     )
     print("Published to output!")
